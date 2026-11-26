@@ -1,0 +1,58 @@
+# Constitucion del proyecto The Wheel (OpenSpec - Spec Driven Development)
+# Laboratorio de Servicios Web - Instituto Tecnologico de Tepic
+schema: spec-driven
+
+context: |
+  Language: es
+  All artifacts must be written in es.
+  Keep OpenSpec structural headings and SHALL/MUST keywords in English.
+
+  Proyecto: The Wheel. Backend de microservicios REST (Node.js 20+, Express 5) que
+  gestiona la estrategia de opciones "The Wheel" (Cash-Secured Put -> Asignacion ->
+  Covered Call -> Called Away) del modulo Inversiones del sistema del grupo.
+  Brokers en modo paper: Alpaca y Webull. Nunca se opera con capital real.
+
+  Arquitectura vigente:
+  - gateway/ (puerto 3020) enruta /api/v1/* a cada microservicio, aplica rate limiting
+    y registra la analitica de uso. Las rutas publicas no cambian.
+  - services/ms-* : un microservicio por dominio con su propio puerto (3021-3026).
+  - shared/ : nucleo comun (config, conexiones MongoDB Atlas y Supabase, repositorios,
+    servicio base de CRUD con DETAIL_ROW, middlewares, observabilidad).
+  - Cada API opera con la base elegida en el login (MongoDB o Supabase) que viaja en el JWT.
+  - Auditoria obligatoria en DETAIL_ROW (ACTIVED/DELETED para borrado logico, DETAIL_ROW_REG).
+
+  Regla de estructura (obligatoria para la IA):
+  - Si la estructura actual del codigo NO es la optima para el microservicio que se pide,
+    la IA DEBE proponer y generar su propia estructura, justificarla en design.md
+    (seccion "Estructura propuesta") y aplicarla solo a ese microservicio.
+  - Los microservicios generados con IA llevan en cada archivo el comentario
+    "Origen: IA (OpenSpec change <nombre>)". Los desarrollados a mano llevan "Origen: MANUAL".
+  - No se modifican los microservicios marcados como MANUAL desde un change de IA.
+
+  Calidad:
+  - Cada microservicio expone GET /health, GET /metrics y /api-docs.
+  - Toda API nueva lleva pruebas unitarias (Jest con mocks) y se agrega al contrato Pact
+    cuando la consume la PWA.
+  - Las respuestas siguen el formato { success, dbServer, message, count?, data }.
+
+rules:
+  proposal:
+    - Indicar el microservicio afectado y si su origen es IA o MANUAL
+    - Indicar que queda fuera del alcance
+  design:
+    - Incluir la seccion "Estructura propuesta" con el arbol de carpetas y por que es mejor que la actual
+    - Mantener compatibilidad con las rutas publicas del gateway
+  specs:
+    - Cada requisito con al menos un escenario de exito y uno de error (400, 401 o 404)
+  tasks:
+    - Agrupar las tareas en implementacion, pruebas y monitoreo
+    - Tareas pequenas (maximo 2 horas cada una)
+
+operations:
+  apply:
+    guidance:
+      - Reutilizar shared/ (servicio base, repositorios, createServiceApp) en lugar de duplicar codigo
+      - Ejecutar npm run test:unit al terminar cada grupo de tareas
+  archive:
+    guidance:
+      - Resumir que specs principales se crearon o modificaron
