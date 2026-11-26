@@ -1,2 +1,9 @@
 node_modules/
 .env
+
+# PWA, reportes de pruebas y monitoreo
+pwa/node_modules/
+pwa/dist/
+pwa/dev-dist/
+reports/
+tests/security/reports/
