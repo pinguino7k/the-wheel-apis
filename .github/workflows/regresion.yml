@@ -1,0 +1,32 @@
+# Pruebas de regresion: se ejecutan en GitHub Actions en cada push y pull request
+# para confirmar que los cambios no rompen lo que ya funcionaba.
+name: Regresion
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  pruebas:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Especificaciones OpenSpec
+        run: npx openspec validate --all --strict
+      - name: Pruebas unitarias
+        run: npm run test:unit
+      - name: Pruebas de integracion
+        run: npm run test:integration
+        env:
+          MONGO_TEST_URI: ${{ secrets.MONGO_TEST_URI }}
+      - name: Pruebas de contrato (Pact)
+        run: npm run test:contract
+      - name: Cobertura
+        run: npx jest tests/unit tests/integration --coverage --coverageReporters=text-summary
