@@ -1,0 +1,57 @@
+# Alertas por umbral de los microservicios de The Wheel
+groups:
+  - name: the-wheel
+    rules:
+      - alert: MicroservicioCaido
+        expr: up{job="the-wheel"} == 0
+        for: 1m
+        labels: { severity: critical }
+        annotations:
+          summary: "{{ $labels.service }} no responde"
+          description: "Prometheus no puede leer /metrics de {{ $labels.service }} desde hace 1 minuto."
+
+      - alert: LatenciaAlta
+        expr: histogram_quantile(0.95, sum by (service, le) (rate(http_request_duration_seconds_bucket[2m]))) > 1
+        for: 2m
+        labels: { severity: warning }
+        annotations:
+          summary: "Latencia p95 alta en {{ $labels.service }}"
+          description: "El 95% de las peticiones tarda mas de 1 s ({{ $value | humanize }} s)."
+
+      - alert: TasaDeErroresAlta
+        expr: (sum by (service) (rate(http_requests_total{status_code=~"5.."}[2m])) / sum by (service) (rate(http_requests_total[2m]))) > 0.05
+        for: 2m
+        labels: { severity: critical }
+        annotations:
+          summary: "Mas de 5% de errores 5xx en {{ $labels.service }}"
+          description: "Tasa de errores: {{ $value | humanizePercentage }}."
+
+      - alert: MemoriaAlta
+        expr: process_resident_memory_bytes{job="the-wheel"} > 300 * 1024 * 1024
+        for: 5m
+        labels: { severity: warning }
+        annotations:
+          summary: "{{ $labels.service }} usa mas de 300 MB de memoria"
+          description: "Memoria actual: {{ $value | humanize1024 }}B."
+
+      - alert: CpuAlta
+        expr: rate(process_cpu_seconds_total{job="the-wheel"}[2m]) > 0.8
+        for: 5m
+        labels: { severity: warning }
+        annotations:
+          summary: "{{ $labels.service }} usa mas de 80% de CPU"
+
+      - alert: RateLimitExcedido
+        expr: sum(increase(http_requests_total{service="gateway", status_code="429"}[5m])) > 50
+        labels: { severity: info }
+        annotations:
+          summary: "Muchas peticiones bloqueadas por rate limiting"
+          description: "{{ $value }} peticiones con 429 en 5 minutos."
+
+      - alert: MonitoreoSinteticoFalla
+        expr: synthetic_check_success == 0
+        for: 2m
+        labels: { severity: critical }
+        annotations:
+          summary: "El flujo sintetico '{{ $labels.check }}' esta fallando"
+          description: "El bot que simula al usuario no pudo completar {{ $labels.check }}."

@@ -1,0 +1,71 @@
+# Monitoreo de los microservicios de The Wheel (levantar con: npm run monitor:up)
+#   Prometheus  http://localhost:9090  metricas y alertas por umbral
+#   Grafana     http://localhost:3000  dashboards (usuario admin / thewheel)
+#   Loki        http://localhost:3100  logging centralizado (se consulta desde Grafana)
+#   Uptime Kuma http://localhost:3001  health checks / uptime
+# Los microservicios corren en la PC (npm run dev); los contenedores los alcanzan
+# con host.docker.internal.
+name: the-wheel-monitoreo
+
+services:
+  prometheus:
+    image: prom/prometheus:v3.5.0
+    container_name: tw-prometheus
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.retention.time=15d
+      - --web.enable-lifecycle
+    volumes:
+      - ./prometheus:/etc/prometheus:ro
+      - prometheus-data:/prometheus
+    ports:
+      - "9090:9090"
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    restart: unless-stopped
+
+  loki:
+    image: grafana/loki:3.5.3
+    container_name: tw-loki
+    command: -config.file=/etc/loki/local-config.yaml
+    ports:
+      - "3100:3100"
+    volumes:
+      - loki-data:/loki
+    restart: unless-stopped
+
+  grafana:
+    image: grafana/grafana:12.1.1
+    container_name: tw-grafana
+    environment:
+      - GF_SECURITY_ADMIN_USER=admin
+      - GF_SECURITY_ADMIN_PASSWORD=thewheel
+      - GF_USERS_DEFAULT_THEME=dark
+      - GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH=/var/lib/grafana/dashboards/the-wheel.json
+    volumes:
+      - ./grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./grafana/dashboards:/var/lib/grafana/dashboards:ro
+      - grafana-data:/var/lib/grafana
+    ports:
+      - "3000:3000"
+    depends_on:
+      - prometheus
+      - loki
+    restart: unless-stopped
+
+  uptime-kuma:
+    image: louislam/uptime-kuma:1.23.16
+    container_name: tw-uptime-kuma
+    volumes:
+      - uptime-data:/app/data
+    ports:
+      - "3001:3001"
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    restart: unless-stopped
+
+volumes:
+  prometheus-data:
+  loki-data:
+  grafana-data:
+  uptime-data:

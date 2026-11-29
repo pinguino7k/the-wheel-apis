@@ -1,0 +1,35 @@
+# Prometheus: lee cada 15 s el endpoint /metrics del gateway, de los 6 microservicios
+# y del monitor sintetico, y evalua las reglas de alerta.
+global:
+  scrape_interval: 15s
+  evaluation_interval: 15s
+
+rule_files:
+  - alertas.yml
+
+scrape_configs:
+  - job_name: the-wheel
+    metrics_path: /metrics
+    honor_labels: true
+    static_configs:
+      - targets: ['host.docker.internal:3020']
+        labels: { service: gateway, origin: MANUAL }
+      - targets: ['host.docker.internal:3021']
+        labels: { service: ms-usuarios, origin: MANUAL }
+      - targets: ['host.docker.internal:3022']
+        labels: { service: ms-ciclos, origin: MANUAL }
+      - targets: ['host.docker.internal:3023']
+        labels: { service: ms-analisis, origin: IA }
+      - targets: ['host.docker.internal:3024']
+        labels: { service: ms-indices, origin: IA }
+      - targets: ['host.docker.internal:3025']
+        labels: { service: ms-noticias, origin: IA }
+      - targets: ['host.docker.internal:3026']
+        labels: { service: ms-configuracion, origin: MANUAL }
+
+  - job_name: sintetico
+    metrics_path: /metrics
+    honor_labels: true
+    static_configs:
+      - targets: ['host.docker.internal:3030']
+        labels: { service: monitor-sintetico }

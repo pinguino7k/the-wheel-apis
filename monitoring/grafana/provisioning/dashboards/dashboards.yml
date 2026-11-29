@@ -1,0 +1,7 @@
+apiVersion: 1
+providers:
+  - name: the-wheel
+    folder: The Wheel
+    type: file
+    options:
+      path: /var/lib/grafana/dashboards
