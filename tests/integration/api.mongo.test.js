@@ -7,6 +7,8 @@ const bcrypt = require('bcryptjs');
 const { api, API } = require('../helpers/apps');
 
 const URI = process.env.MONGO_TEST_URI;
+// Igual que shared/config/mongo.config.js: DNS publico para resolver mongodb+srv en Windows
+if (URI && URI.startsWith('mongodb+srv://')) require('dns').setServers(['8.8.8.8', '1.1.1.1']);
 const describeIfDb = URI ? describe : describe.skip;
 
 describeIfDb('Integracion con MongoDB Atlas (the_wheel_test)', () => {
