@@ -1,68 +1,97 @@
-# The Wheel - APIs RESTful (Express/NodeJS)
+# The Wheel - Microservicios
 
-Microservicio del submodulo **The Wheel** (modulo Inversiones) del sistema del grupo.
-Laboratorio de Servicios Web - Instituto Tecnologico de Tepic.
+Sistema de microservicios REST para gestionar la estrategia de opciones **The Wheel**
+(Cash-Secured Put → Asignacion → Covered Call → Called away) del modulo Inversiones del
+sistema del grupo. Laboratorio de Servicios Web, Instituto Tecnologico de Tepic.
 
-Las APIs hacen el CRUD (GET, POST, PUT y DELETE) de las colecciones de MongoDB Atlas
-(BD `the_wheel`) y de sus tablas equivalentes en Supabase. Cada API opera con la base
-de datos que el usuario elige al iniciar sesion.
+Solo opera con cuentas **paper** (Alpaca y Webull). Nunca con capital real.
 
-## Estructura
+## Arquitectura
 
 ```
-src/
-  index.js                     arranque: conecta MongoDB y Supabase y levanta el servidor
-  app.js                       configuracion de Express, Swagger y rutas
-  config/
-    config.js                  variables de entorno
-    mongo.config.js            conexion NoSQL (MongoDB Atlas)
-    supabase.config.js         conexion SQL (Supabase)
-  middlewares/
-    auth.middleware.js         valida el token y la base elegida
-    errorHandler.js
-  helpers/                     auditoria DETAIL_ROW, errores y subdocumentos
-  api/v1/
-    models/                    clases modelo (Mongoose) y su tabla de Supabase
-    repositories/              acceso a datos MongoDB / Supabase
-    services/                  servicios (logica de negocio) por coleccion y subdocumento
-    controllers/               controladores por coleccion y subdocumento
-    routes/                    ruteos (indice de rutas) por coleccion y subdocumento
-    catalog.js                 catalogo de APIs (genera Swagger y el listado)
-  swagger/swagger.js
-database/supabase_the_wheel_apis.sql   tablas de Supabase
-scripts/copiar_mongo_a_supabase.js     copia los datos de prueba de Atlas a Supabase
-scripts/listar_apis.js                 imprime el listado de APIs
-test/                                  pruebas automaticas
+                    PWA (React + Vite, instalable)
+                               │
+                    API Gateway :3020  (proxy, rate limiting, analitica de uso,
+                               │        health agregado, Swagger, sirve la PWA)
+   ┌──────────────┬────────────┼─────────────┬──────────────┬──────────────────┐
+ms-usuarios   ms-ciclos   ms-analisis    ms-indices    ms-noticias   ms-configuracion
+  :3021         :3022       :3023          :3024          :3025           :3026
+ MANUAL        MANUAL        IA             IA             IA            MANUAL
+   └──────────────┴────── shared/ (nucleo comun) ─────────┴──────────────┘
+                     MongoDB Atlas  |  Supabase (PostgreSQL)
+```
+
+| Microservicio | Rutas `/api/v1` | Origen | Estructura |
+|---|---|---|---|
+| ms-usuarios | `/auth` | MANUAL | capas tecnicas |
+| ms-ciclos | `/active-wheels` | MANUAL | capas tecnicas |
+| ms-analisis | `/market-analysis`, `/trade-validations` | IA (OpenSpec) | modular por dominio |
+| ms-indices | `/market-indices` | IA (OpenSpec) | modular por dominio |
+| ms-noticias | `/news-sentiment` | IA (OpenSpec) | modular por dominio |
+| ms-configuracion | `/wheel-config` | MANUAL | capas tecnicas |
+
+`npm run listar:origen` imprime esta tabla, el numero de APIs de cada origen y el arbol de
+las dos estructuras. Cada archivo indica su origen en la primera linea (`// Origen: IA (OpenSpec change ...)`
+o `// Origen: MANUAL`).
+
+### Optimizaciones manuales
+
+| Microservicio | Optimizacion |
+|---|---|
+| ms-ciclos | Paginacion en la base (`?page&limit`), proyeccion de campos (`?fields=`), indice compuesto symbol/phase/status |
+| ms-usuarios | Limite de 5 intentos fallidos de login por minuto (fuerza bruta) |
+| ms-configuracion | Cache en memoria de 60 s para GET (encabezado `X-Cache`), se limpia en cada cambio |
+| todos (shared) | helmet, compresion gzip, logs JSON (pino), metricas Prometheus, health check |
+| gateway | Rate limiting por IP, analitica de uso por usuario/endpoint, health agregado |
+
+## Spec Driven Development (OpenSpec)
+
+```
+openspec/
+  config.yaml                constitucion del proyecto (regla: si la estructura no es optima, la IA genera la suya)
+  specs/                     specificaciones vigentes (las MANUAL se escribieron a mano)
+  changes/                   crear-ms-noticias, crear-ms-indices, crear-ms-analisis (proposal, design, specs, tasks)
+```
+
+```bash
+npm run openspec:lista                        # changes y su avance
+npx openspec show crear-ms-noticias           # ver un change
+npm run openspec:validar                      # valida todo en modo estricto
+npx openspec archive crear-ms-noticias -y     # archiva y pasa sus specs a openspec/specs
 ```
 
 ## Ejecucion
 
 1. `npm install`
 2. Copiar `.env.example` como `.env` y llenar MongoDB Atlas, Supabase y `JWT_SECRET`.
-3. En Supabase > SQL Editor ejecutar `database/supabase_the_wheel_apis.sql`.
-4. (Opcional) `npm run copiar:supabase` para tener los mismos datos en las dos bases.
-5. `npm run dev`
-6. Abrir http://localhost:3020/api-docs, ejecutar `POST /auth/login` con
-   `{ "email": "...", "password": "...", "dbServer": "MongoDB" }` (o `"Supabase"`),
-   copiar el token y presionar **Authorize**.
-
-## Submodulos y rutas base (`/api/v1`)
-
-| Submodulo | Ruta | Coleccion / tabla | Subdocumentos |
-|---|---|---|---|
-| Sesion | `/auth` | users / zt_usuarios | - |
-| Ciclos | `/active-wheels` | active_wheels / zt_active_wheels | contracts, contracts.orders, stock_orders, phase_history, capital, position, metrics |
-| Analisis | `/market-analysis` | market_analysis / zt_market_analysis | instrument, technical, financial |
-| Indices | `/market-indices` | market_indices / zt_market_indices | indices |
-| Noticias | `/news-sentiment` | news_sentiment / zt_news_sentiment | sentiment, event |
-| Configuracion | `/wheel-config` | wheel_config / zt_wheel_config | option_rules, filters, risk, brokers |
-| Validaciones | `/trade-validations` | trade_validations / zt_trade_validations | checks |
-
-Por cada coleccion: GET (todos y uno), POST (uno y `/batch` varios), PUT (uno y `/batch` varios)
-y DELETE (uno y `/batch` varios; `?type=logical` o `physical`).
-Por cada subdocumento arreglo las mismas 8 operaciones; por cada subdocumento objeto GET, POST, PUT y DELETE.
-`npm run listar:apis` imprime las 146 APIs.
+3. `npm run dev` levanta el gateway y los 6 microservicios.
+4. PWA: `npm run pwa:dev` (http://localhost:5173) o `npm run pwa:build` para que el gateway la sirva en http://localhost:3020.
+5. Swagger con las 148 APIs: http://localhost:3020/api-docs
 
 ## Pruebas
 
-`npm test` ejecuta las pruebas con un cliente de Supabase simulado.
+| Tipo | Herramienta | Comando |
+|---|---|---|
+| Unitarias (mocks) | Jest | `npm run test:unit` |
+| Integracion (API + BD) | Jest + Supertest (Supabase simulado y MongoDB Atlas real con `MONGO_TEST_URI`) | `npm run test:integration` |
+| Contrato | Pact (PWA → ms-noticias) | `npm run test:contract` |
+| Funcionales / E2E | Postman + Newman | `npm run test:e2e` |
+| Carga | k6 | `npm run test:carga` |
+| Estres | k6 | `npm run test:estres` |
+| Seguridad | OWASP ZAP (Docker) y npm audit | `npm run test:seguridad` / `npm run test:seguridad:deps` |
+| Smoke | script Node | `npm run test:smoke` |
+| Regresion | GitHub Actions (`.github/workflows/regresion.yml`) | `npm run test:regresion` |
+
+## Monitoreo
+
+`npm run monitor:up` levanta con Docker:
+
+| Herramienta | URL | Uso |
+|---|---|---|
+| Prometheus | http://localhost:9090 | metricas y alertas por umbral (`monitoring/prometheus/alertas.yml`) |
+| Grafana | http://localhost:3000 (admin / thewheel) | dashboard "The Wheel - Microservicios" |
+| Loki | via Grafana | logging centralizado de los 7 procesos |
+| Uptime Kuma | http://localhost:3001 | health checks / uptime |
+
+Ademas: Sentry (error tracking y APM, con `SENTRY_DSN`), monitoreo sintetico
+(`npm run monitor:sintetico`) y analitica de uso del gateway (`GET /usage`).

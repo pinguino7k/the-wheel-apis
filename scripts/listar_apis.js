@@ -1,8 +1,8 @@
 // Imprime el listado de APIs del submodulo (metodo, ruta, request y response).
 // Uso: npm run listar:apis            -> tabla en texto
 //      npm run listar:apis -- --json  -> JSON
-const config = require('../src/config/config');
-const { buildEndpoints } = require('../src/api/v1/catalog');
+const config = require('../shared/config/config');
+const { buildEndpoints } = require('../shared/docs/catalog');
 
 const endpoints = buildEndpoints();
 if (process.argv.includes('--json')) {

@@ -2,17 +2,17 @@
 // para que las APIs tengan los mismos datos de prueba en las dos bases.
 // Uso: npm run copiar:supabase   (necesita el archivo .env lleno)
 const mongoose = require('mongoose');
-const { connectMongo } = require('../src/config/mongo.config');
-const { connectSupabase, getSupabase } = require('../src/config/supabase.config');
-const { toRow } = require('../src/api/v1/repositories/supabase.repository');
+const { connectMongo } = require('../shared/config/mongo.config');
+const { connectSupabase, getSupabase } = require('../shared/config/supabase.config');
+const { toRow } = require('../shared/data/repositories/supabase.repository');
 
 const models = [
-  require('../src/api/v1/models/activeWheel.model'),
-  require('../src/api/v1/models/marketAnalysis.model'),
-  require('../src/api/v1/models/marketIndex.model'),
-  require('../src/api/v1/models/newsSentiment.model'),
-  require('../src/api/v1/models/wheelConfig.model'),
-  require('../src/api/v1/models/tradeValidation.model')
+  require('../services/ms-ciclos/models/activeWheel.model'),
+  require('../services/ms-analisis/src/modules/market-analysis/market-analysis.model'),
+  require('../services/ms-indices/src/modules/market-indices/market-indices.model'),
+  require('../services/ms-noticias/src/modules/news-sentiment/news-sentiment.model'),
+  require('../services/ms-configuracion/models/wheelConfig.model'),
+  require('../services/ms-analisis/src/modules/trade-validations/trade-validations.model')
 ];
 
 const main = async () => {
