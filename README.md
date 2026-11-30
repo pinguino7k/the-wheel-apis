@@ -66,7 +66,9 @@ npx openspec archive crear-ms-noticias -y     # archiva y pasa sus specs a opens
 2. Copiar `.env.example` como `.env` y llenar MongoDB Atlas, Supabase y `JWT_SECRET`.
 3. `npm run dev` levanta el gateway y los 6 microservicios.
 4. PWA: `npm run pwa:dev` (http://localhost:5173) o `npm run pwa:build` para que el gateway la sirva en http://localhost:3020.
-5. Swagger con las 148 APIs: http://localhost:3020/api-docs
+   - Vistas: Usuarios (CRUD REST hacia ms-usuarios, `/api/v1/users`), Login (validación y elección de BD), Ciclos (CRUD REST hacia ms-ciclos) y Configuración (GraphQL).
+   - La vista Configuración (GraphQL) usa la API GraphQL de la actividad anterior: en esa carpeta ejecutar `npm run dev` (puerto 4000). La PWA la consume en `/graphql` (proxy de Vite o del gateway; variable `GRAPHQL_URL`).
+5. Swagger con las 153 APIs: http://localhost:3020/api-docs
 
 ## Pruebas
 

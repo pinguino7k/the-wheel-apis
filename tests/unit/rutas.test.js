@@ -6,6 +6,7 @@ test('el catalogo de APIs y los archivos de ruteo coinciden', () => {
   const files = {
     // microservicios MANUAL (estructura por capas)
     '/auth': require('../../services/ms-usuarios/routes/auth.routes'),
+    '/users': require('../../services/ms-usuarios/routes/users.routes'),
     '/active-wheels': require('../../services/ms-ciclos/routes/activeWheel.routes'),
     '/wheel-config': require('../../services/ms-configuracion/routes/wheelConfig.routes'),
     // microservicios IA (estructura modular por dominio)

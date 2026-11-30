@@ -3,7 +3,7 @@
 // - Enruta /api/v1/* al microservicio que corresponde (proxy).
 // - Rate limiting por IP y analitica de uso por usuario/endpoint.
 // - Health check agregado de todos los microservicios.
-// - Swagger con las 148 APIs y la PWA compilada.
+// - Swagger con las 153 APIs y la PWA compilada.
 const path = require('path');
 const fs = require('fs');
 const express = require('express');
@@ -101,11 +101,25 @@ SERVICES.forEach((svc) => {
   }));
 });
 
+// ---------------- API GraphQL (Apollo Server, puerto 4000) ----------------
+// La PWA compilada usa /graphql para el CRUD de configuracion con GraphQL.
+app.use(createProxyMiddleware({
+  target: process.env.GRAPHQL_URL || 'http://localhost:4000',
+  changeOrigin: true,
+  pathFilter: '/graphql',
+  on: {
+    error: (err, req, res) => {
+      if (!res.headersSent) res.writeHead(502, { 'Content-Type': 'application/json' });
+      res.end(JSON.stringify({ errors: [{ message: 'La API GraphQL (puerto 4000) no responde' }] }));
+    }
+  }
+}));
+
 // ---------------- PWA (pwa/dist) ----------------
 const pwaDir = path.join(__dirname, '..', '..', 'pwa', 'dist');
 if (fs.existsSync(pwaDir)) {
   app.use(express.static(pwaDir));
-  app.get(/^\/(?!api\/|api-docs).*/, (req, res) => res.sendFile(path.join(pwaDir, 'index.html')));
+  app.get(/^\/(?!api\/|api-docs|graphql).*/, (req, res) => res.sendFile(path.join(pwaDir, 'index.html')));
 } else {
   app.get('/', (req, res) => res.json({ service: 'The Wheel - API Gateway', api: config.API_URL, docs: '/api-docs', health: '/health', usage: '/usage' }));
 }

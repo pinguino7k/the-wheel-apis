@@ -202,3 +202,18 @@ input:focus, select:focus, textarea:focus { outline: 2px solid color-mix(in srgb
   .wheel-wrap { grid-template-columns: 1fr; justify-items: center; }
 }
 @media (max-width: 520px) { .g-4 { grid-template-columns: 1fr; } }
+
+/* ---------- Formularios: validacion ---------- */
+.field-error { color: var(--bad); font-weight: 600; font-size: 0.8rem; }
+input.invalid, select.invalid { border-color: var(--bad); }
+.pass-wrap { position: relative; }
+.pass-wrap input { padding-right: 76px; }
+.pass-wrap button { position: absolute; right: 6px; top: 50%; transform: translateY(-50%); }
+.rules { display: grid; gap: 2px; font-size: 0.8rem; font-weight: 500; }
+.rules .ok { color: var(--ok); }
+.rules .no { color: var(--muted); }
+.check-line { display: flex; gap: 8px; align-items: center; font-size: 0.9rem; color: var(--muted); }
+.check-line input { width: auto; }
+.btn-danger-fill { background: var(--bad); border-color: var(--bad); color: #fff; }
+.btn-danger-fill:hover { background: var(--bad); filter: brightness(1.1); }
+.arch { font-size: 0.75rem; }

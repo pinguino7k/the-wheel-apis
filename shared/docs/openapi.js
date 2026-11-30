@@ -50,6 +50,7 @@ const buildSpec = ({ tags = null, title = 'The Wheel - APIs RESTful (API Gateway
     },
     servers: [{ url: serverUrl || `http://${config.HOST}:${config.PORT}${config.API_URL}` }],
     tags: [{ name: 'Auth', description: 'Inicio de sesion y seleccion de base de datos' },
+      { name: 'Users', description: 'Usuarios (coleccion users / tabla zt_usuarios)' },
       ...modules.map((m) => ({ name: m.tag, description: `${m.name} (coleccion ${m.collection} / tabla ${m.table})` }))]
       .filter((t) => !tags || tags.includes(t.name)),
     components: { securitySchemes: { bearerAuth: { type: 'http', scheme: 'bearer', bearerFormat: 'JWT' } } },

@@ -8,6 +8,9 @@ import Validar from './pages/Validar';
 import Mercado from './pages/Mercado';
 import Configuracion from './pages/Configuracion';
 import Sistema from './pages/Sistema';
+import Usuarios from './pages/Usuarios';
+import ConfigGraphQL from './pages/ConfigGraphQL';
+import { gqlSession } from './api/graphql';
 
 const PAGES = [
   { id: 'tablero', label: 'Tablero', ico: '◎', el: Tablero },
@@ -15,6 +18,8 @@ const PAGES = [
   { id: 'validar', label: 'Validar operación', ico: '✓', el: Validar },
   { id: 'mercado', label: 'Mercado', ico: '↗', el: Mercado },
   { id: 'configuracion', label: 'Configuración', ico: '⚙', el: Configuracion },
+  { id: 'config-graphql', label: 'Configuración (GraphQL)', ico: '◇', el: ConfigGraphQL },
+  { id: 'usuarios', label: 'Usuarios', ico: '☺', el: Usuarios },
   { id: 'sistema', label: 'Microservicios', ico: '▦', el: Sistema }
 ];
 
@@ -31,7 +36,7 @@ export default function App() {
   const [theme, setTheme] = useState(localStorage.getItem('tw.theme') || 'dark');
 
   useEffect(() => {
-    setUnauthorizedHandler(() => { session.clear(); setAuth(null); });
+    setUnauthorizedHandler(() => { session.clear(); gqlSession.clear(); setAuth(null); });
     const onHash = () => setPage(pageFromHash());
     const on = () => setOnline(true);
     const off = () => setOnline(false);
@@ -49,7 +54,7 @@ export default function App() {
   if (!auth) return <Login onLogin={(s) => { session.set(s); setAuth(s); }} />;
 
   const go = (id) => { window.location.hash = `#/${id}`; setMenu(false); };
-  const logout = () => { session.clear(); setAuth(null); };
+  const logout = () => { session.clear(); gqlSession.clear(); setAuth(null); };
   const Current = PAGES.find((p) => p.id === page).el;
 
   return (

@@ -5,7 +5,7 @@
 const env = (name, def) => process.env[name] || def;
 
 const SERVICES = [
-  { name: 'ms-usuarios', port: Number(env('MS_USUARIOS_PORT', 3021)), routes: ['/auth'], origin: 'MANUAL' },
+  { name: 'ms-usuarios', port: Number(env('MS_USUARIOS_PORT', 3021)), routes: ['/auth', '/users'], origin: 'MANUAL' },
   { name: 'ms-ciclos', port: Number(env('MS_CICLOS_PORT', 3022)), routes: ['/active-wheels'], origin: 'MANUAL' },
   { name: 'ms-analisis', port: Number(env('MS_ANALISIS_PORT', 3023)), routes: ['/market-analysis', '/trade-validations'], origin: 'IA' },
   { name: 'ms-indices', port: Number(env('MS_INDICES_PORT', 3024)), routes: ['/market-indices'], origin: 'IA' },

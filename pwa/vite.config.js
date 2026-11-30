@@ -4,6 +4,8 @@ import react from '@vitejs/plugin-react';
 import { VitePWA } from 'vite-plugin-pwa';
 
 const GATEWAY = process.env.GATEWAY_URL || 'http://localhost:3020';
+// API GraphQL de The Wheel (Apollo Server de la actividad de GraphQL)
+const GRAPHQL = process.env.GRAPHQL_URL || 'http://localhost:4000';
 
 export default defineConfig({
   plugins: [
@@ -27,7 +29,7 @@ export default defineConfig({
         ]
       },
       workbox: {
-        navigateFallbackDenylist: [/^\/api/, /^\/api-docs/, /^\/health/, /^\/metrics/, /^\/usage/],
+        navigateFallbackDenylist: [/^\/api/, /^\/graphql/, /^\/api-docs/, /^\/health/, /^\/metrics/, /^\/usage/],
         runtimeCaching: [
           {
             // Consultas GET a las APIs: primero red, si no hay conexion se usa la ultima respuesta
@@ -44,7 +46,8 @@ export default defineConfig({
     proxy: {
       '/api': GATEWAY,
       '/health': GATEWAY,
-      '/usage': GATEWAY
+      '/usage': GATEWAY,
+      '/graphql': GRAPHQL
     }
   }
 });

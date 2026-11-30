@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { api } from '../api/client';
-import { Card, PageHead, Loading, ErrorBox, PhaseBadge, Badge, Modal, useLoad } from '../components/ui';
+import { Card, PageHead, Loading, ErrorBox, PhaseBadge, Badge, Modal, Confirm, useLoad } from '../components/ui';
 import { fmtUsd, fmtDate, fmtDateTime, PHASES, NEXT_PHASE } from '../lib/format';
 
 const PAGE_SIZE = 10;
@@ -58,7 +58,8 @@ function NuevoCiclo({ onClose, onSaved }) {
   );
 }
 
-function Detalle({ id, onClose, onChanged }) {
+function Detalle({ id, onClose, onChanged, onDeleted }) {
+  const [confirm, setConfirm] = useState(false);
   const { data, error, loading, reload } = useLoad(() => api.wheel(id).then((r) => r.data), [id]);
   const [msg, setMsg] = useState(null);
   const [cc, setCc] = useState({ strike: '', expiration: '', premium: '' });
@@ -76,6 +77,15 @@ function Detalle({ id, onClose, onChanged }) {
       setMsg({ ok: true, text: `Fase cambiada a ${PHASES[phase].label}` });
       reload(); onChanged();
     } catch (err) { setMsg({ ok: false, text: err.message }); }
+  };
+
+  // Baja del ciclo: DELETE /active-wheels/:wheelId (borrado logico)
+  const remove = async () => {
+    try {
+      await api.deleteWheel(id);
+      setConfirm(false);
+      onDeleted(`Ciclo ${id} eliminado (borrado lógico)`);
+    } catch (err) { setConfirm(false); setMsg({ ok: false, text: err.message }); }
   };
 
   const sellCall = async (e) => {
@@ -144,6 +154,12 @@ function Detalle({ id, onClose, onChanged }) {
             </div>
           </Card>
 
+          <div className="row" style={{ justifyContent: 'flex-end' }}>
+            <button className="btn btn-danger" onClick={() => setConfirm(true)}>Eliminar ciclo</button>
+          </div>
+          {confirm && <Confirm title="Eliminar ciclo" onClose={() => setConfirm(false)} onOk={remove}
+            text={`¿Eliminar el ciclo ${id} (${data.symbol})? Se hace un borrado lógico y deja de aparecer en la lista.`} />}
+
           <Card title="Historial de fases">
             <ul className="timeline">
               {(data.phase_history || []).map((h, i) => (
@@ -165,6 +181,7 @@ export default function Ciclos() {
   const [page, setPage] = useState(1);
   const [selected, setSelected] = useState(null);
   const [creating, setCreating] = useState(false);
+  const [msg, setMsg] = useState(null);
   const { data, error, loading, reload } = useLoad(
     () => api.wheels({ ...filters, page, limit: PAGE_SIZE, fields: 'wheel_id,symbol,phase,status,broker,metrics,capital,start_date' }).then((r) => r.data),
     [filters, page]
@@ -173,9 +190,10 @@ export default function Ciclos() {
 
   return (
     <>
-      <PageHead title="Ciclos" subtitle="Cada ciclo recorre las 4 fases de The Wheel. La lista se pagina en el servidor.">
+      <PageHead title="Ciclos" subtitle="CRUD REST · microservicio ms-ciclos a través del API Gateway. Cada ciclo recorre las 4 fases de The Wheel.">
         <button className="btn btn-primary" onClick={() => setCreating(true)}>+ Abrir ciclo</button>
       </PageHead>
+      {msg && <div className="alert alert-ok">{msg}</div>}
       <Card>
         <div className="row" style={{ marginBottom: 14 }}>
           <input style={{ maxWidth: 160 }} placeholder="Acción (KO)" value={filters.symbol} onChange={setF('symbol')} />
@@ -216,8 +234,8 @@ export default function Ciclos() {
           <button className="btn btn-sm" disabled={!data || data.length < PAGE_SIZE} onClick={() => setPage(page + 1)}>Siguiente →</button>
         </div>
       </Card>
-      {creating && <NuevoCiclo onClose={() => setCreating(false)} onSaved={() => { setCreating(false); reload(); }} />}
-      {selected && <Detalle id={selected} onClose={() => setSelected(null)} onChanged={reload} />}
+      {creating && <NuevoCiclo onClose={() => setCreating(false)} onSaved={() => { setCreating(false); setMsg('Ciclo abierto en Fase 1 (Cash-Secured Put)'); reload(); }} />}
+      {selected && <Detalle id={selected} onClose={() => setSelected(null)} onChanged={reload} onDeleted={(t) => { setSelected(null); setMsg(t); reload(); }} />}
     </>
   );
 }

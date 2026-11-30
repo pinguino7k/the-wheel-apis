@@ -93,3 +93,21 @@ export function useLoad(loader, deps = []) {
 
 // Una peticion que puede fallar con 404 regresa null en lugar de error
 export const orNull = (promise) => promise.then((r) => r.data).catch((e) => { if (e.status === 404) return null; throw e; });
+
+// Mensaje de error debajo de un campo del formulario
+export function FieldError({ msg }) {
+  return msg ? <small className="field-error">{msg}</small> : null;
+}
+
+// Ventana de confirmacion propia (en lugar de window.confirm)
+export function Confirm({ title, text, okText = 'Eliminar', onOk, onClose, busy }) {
+  return (
+    <Modal title={title} onClose={onClose}>
+      <p style={{ margin: 0 }}>{text}</p>
+      <div className="row" style={{ justifyContent: 'flex-end' }}>
+        <button className="btn" onClick={onClose}>Cancelar</button>
+        <button className="btn btn-primary btn-danger-fill" disabled={busy} onClick={onOk}>{busy ? 'Procesando…' : okText}</button>
+      </div>
+    </Modal>
+  );
+}

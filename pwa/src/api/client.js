@@ -50,6 +50,12 @@ export const api = {
   login: (email, password, dbServer) => request('POST', `${API}/auth/login`, { email, password, dbServer }),
   me: () => request('GET', `${API}/auth/me`),
 
+  users: (params) => request('GET', `${API}/users${qs(params)}`),
+  user: (usuario) => request('GET', `${API}/users/${encodeURIComponent(usuario)}`),
+  createUser: (body) => request('POST', `${API}/users`, body),
+  updateUser: (usuario, body) => request('PUT', `${API}/users/${encodeURIComponent(usuario)}`, body),
+  deleteUser: (usuario, type = 'logical') => request('DELETE', `${API}/users/${encodeURIComponent(usuario)}?type=${type}`),
+
   wheels: (params) => request('GET', `${API}/active-wheels${qs(params)}`),
   wheel: (id) => request('GET', `${API}/active-wheels/${id}`),
   createWheel: (body) => request('POST', `${API}/active-wheels`, body),

@@ -229,6 +229,43 @@ const buildEndpoints = () => {
     response: '200 { success, dbServer, data: { user, rol, dbServer } }; 401 sin token'
   });
 
+  // Usuarios (formulario de usuarios de la PWA); crear, modificar y eliminar solo ADMIN
+  const U = 'Usuarios';
+  add({
+    module: U, tag: 'Users', method: 'GET', path: '/users', op: 'users',
+    description: 'Lista los usuarios de la base de la sesión. Filtros opcionales: q (texto), rol, includeDeleted.',
+    headers: AUTH_HEADER, params: 'query: q, rol, includeDeleted', body: '-',
+    response: resp('count, data: [usuario]')
+  });
+  add({
+    module: U, tag: 'Users', method: 'GET', path: '/users/:usuario', op: 'user',
+    description: 'Consulta un usuario por su clave (usuario).',
+    headers: AUTH_HEADER, params: 'usuario', body: '-',
+    response: resp('data: usuario') + '; 404 no existe'
+  });
+  add({
+    module: U, tag: 'Users', method: 'POST', path: '/users', op: 'createUser',
+    description: 'Registra un usuario (la contraseña se guarda con bcrypt). Solo ADMIN.',
+    headers: JSON_HEADERS, params: '-',
+    body: '{ usuario, nombre, apellido, email, password, rol: ADMIN | TRADER | CONSULTA, activo }',
+    bodyExample: { usuario: 'LTRADER', nombre: 'Laura', apellido: 'Ramírez', email: 'laura@thewheel.mx', password: 'Wheel2026', rol: 'TRADER', activo: true },
+    response: resp('data: usuario') + '; 400 datos inválidos; 403 no es ADMIN; 409 duplicado'
+  });
+  add({
+    module: U, tag: 'Users', method: 'PUT', path: '/users/:usuario', op: 'updateUser',
+    description: 'Modifica nombre, apellido, email, rol, estado o contraseña de un usuario. Solo ADMIN.',
+    headers: JSON_HEADERS, params: 'usuario',
+    body: '{ nombre?, apellido?, email?, password?, rol?, activo? }',
+    bodyExample: { rol: 'CONSULTA', activo: true },
+    response: resp('data: usuario') + '; 403 no es ADMIN; 404 no existe'
+  });
+  add({
+    module: U, tag: 'Users', method: 'DELETE', path: '/users/:usuario', op: 'delete',
+    description: 'Elimina un usuario (type=logical por defecto, physical lo borra). Solo ADMIN.',
+    headers: AUTH_HEADER, params: 'usuario; query: type', body: '-',
+    response: resp('data: { usuario, type }') + '; 403 no es ADMIN; 404 no existe'
+  });
+
   modules.forEach((m) => {
     const k = `:${m.keyParam}`;
     const one = `${m.base}/${k}`;
